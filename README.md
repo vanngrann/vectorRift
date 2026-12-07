@@ -2,8 +2,6 @@
 
 A neon twin-stick arena shooter in curved spacetime. Shards charge a bar and every full bar banks a card pick. When the sector's guardian falls you spend them: three cards each, keep one. Nothing interrupts the fight. After the fifth sector the rift loops, faster and tougher. Plain HTML, CSS and JavaScript with no build step.
 
-![Gameplay](images/screenshot.png)
-
 ## Running it
 
 Any static server works: VS Code's **Live Server**, `npx serve .` or `python -m http.server`. Double-clicking `index.html` also works, though browsers load audio from disk a little less reliably.
