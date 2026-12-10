@@ -1,6 +1,16 @@
 // Vector Rift · Phones and tablets: full screen, Home Screen install hint, zoom guards.
 'use strict';
 
+// ---------------------------------------------------------------- Home Screen install: phones and tablets only
+// The web-app manifest is what lets a browser offer "Install" / "Add to Home Screen". Computers
+// play in the browser tab, so the manifest is only added on touch-first devices.
+const IS_HANDHELD=(()=>{try{
+  const ua=navigator.userAgent, ipadOS=navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+  return /iPhone|iPad|iPod|Android|Mobile/i.test(ua)||ipadOS||(matchMedia('(pointer: coarse)').matches&&!matchMedia('(pointer: fine)').matches);
+}catch(e){return false}})();
+if(IS_HANDHELD){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l)}
+else window.addEventListener('beforeinstallprompt',e=>e.preventDefault());
+
 // ---------------------------------------------------------------- full screen
 // Most browsers can put the page into true full screen. Safari on iPhone can't (Apple only
 // allows it for videos), so there the button explains how to add the game to the Home
@@ -25,7 +35,7 @@ function fsToggle(){
 }
 function fsRefresh(){
   // nothing to offer when already running as a Home Screen app, or on browsers with no route to full screen
-  const show=!FS.standalone&&(FS.can||FS.iphone);
+  const show=!FS.standalone&&(FS.can||FS.iphone)&&(IS_HANDHELD||FS.can);
   for(const b of document.querySelectorAll('.fs-btn')){
     b.hidden=!show; const on=fsActive();
     b.setAttribute('aria-label',on?'Exit full screen':'Full screen');
@@ -58,9 +68,10 @@ window.addEventListener('keydown',e=>{if(hintOpen&&(e.code==='Escape'||e.code===
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 let lastTapEnd=0;
 document.addEventListener('touchend',e=>{
-  // a second tap within 300 ms is what Safari reads as "zoom": swallow it unless it's on a menu control
-  const now=performance.now(),onMenu=e.target.closest&&e.target.closest('.screen button, .screen a, .pm-card button, .ih-card button, .hud-btns button');
-  if(now-lastTapEnd<300&&!onMenu)e.preventDefault();
+  // a second tap within 300 ms is what Safari reads as "zoom": swallow it only on the play area itself,
+  // never on buttons or menus (their taps must reach the page)
+  const now=performance.now(),t=e.target,onPlay=t===cv||t===document.body||t===document.documentElement||t.id==='space';
+  if(now-lastTapEnd<300&&onPlay)e.preventDefault();
   lastTapEnd=now;
 },{passive:false});
 // if the page did get zoomed, snap it back to normal on rotation or when play resumes
