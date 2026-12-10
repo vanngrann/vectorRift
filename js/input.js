@@ -31,33 +31,24 @@ window.addEventListener('keydown',e=>{
   keys[e.code]=true; ensureAudio();
   if(e.code==='KeyM')toggleMute();
   if(e.code==='Escape'||e.code==='KeyP'){if(inGame())togglePause()}
-  if(paused&&e.code!=='KeyR')return;
   if((e.code==='Space'||e.code==='KeyE')&&inGame()&&!paused)bombReq=true;
   if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&inGame()&&!paused)dashReq=true;
   if((e.code==='KeyQ'||e.code==='KeyF')&&inGame()&&!paused)holeReq=true;
-  const go=e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter';
-  if(mode==='title'){
-    if(go){e.preventDefault();startGame()}
-    else if(e.code==='ArrowLeft'||e.code==='KeyA')cycleShip(-1);
-    else if(e.code==='ArrowRight'||e.code==='KeyD')cycleShip(1);
-  }else if(mode==='over'){
-    if(go){e.preventDefault();$($('btnContinue').hidden?'btnRetry':'btnContinue').click()}
-    else if(e.code==='KeyR'){e.preventDefault();$('btnRetry').click()}
-    else if(e.code==='Escape')toTitle();
-  }else if(paused&&e.code==='KeyR')again();
+  if(e.code==='Enter'){ const ae=document.activeElement,inShop=ae&&ae.closest&&ae.closest('.shop-grid, .shop-actions');
+    if(!$('clear').hidden){if(!inShop)$('btnNext').click()} else if(!$('over').hidden)$('btnRetry').click(); }
 });
 window.addEventListener('keyup',e=>{keys[e.code]=false});
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.down=false;sticks.move=sticks.aim=null;if(inGame()&&!paused)togglePause()});
-function inGame(){return mode!=='title'&&mode!=='over'&&mode!=='clear'&&!drafting}
+function inGame(){return mode!=='title'&&$('over').hidden&&$('win').hidden&&$('clear').hidden}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   ensureAudio();
   if(e.pointerType==='touch'){
-    setTouchMode();
-    // the stick centres under the thumb, anywhere on its half of the screen
+    setTouchMode(); e.preventDefault();
+    if(HAS_TOUCH)return;   // touch events below handle the sticks
     const t={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,mouse:false};
     if(e.clientX<SW/2){if(!sticks.move)sticks.move=t}else if(!sticks.aim)sticks.aim=t;
-    e.preventDefault(); return;
+    return;
   }
   mouse.active=true; mouse.x=e.clientX; mouse.y=e.clientY;
   // computer: grabbing the right stick with the mouse aims and fires through it
@@ -72,19 +63,49 @@ cv.addEventListener('pointerdown',e=>{
   if(e.button===0)mouse.down=true; if(e.button===2&&inGame()&&!paused)bombReq=true; if(e.button===1&&inGame()&&!paused){holeReq=true;e.preventDefault()}
 });
 window.addEventListener('pointermove',e=>{
-  for(const k of ['move','aim']){const t=sticks[k];if(t&&t.id===e.pointerId){t.x=e.clientX;t.y=e.clientY}}
+  if(e.pointerType==='touch'&&HAS_TOUCH)return;
+  for(const k of ['move','aim']){const t=sticks[k];if(t&&!t.touch&&t.id===e.pointerId){t.x=e.clientX;t.y=e.clientY}}
   if(e.pointerType==='touch')return;
   mouse.x=e.clientX;mouse.y=e.clientY;mouse.active=true;
 });
 function endPointer(e){
-  for(const k of ['move','aim']){const t=sticks[k];if(t&&t.id===e.pointerId)sticks[k]=null}
+  if(e.pointerType==='touch'&&HAS_TOUCH)return;
+  for(const k of ['move','aim']){const t=sticks[k];if(t&&!t.touch&&t.id===e.pointerId)sticks[k]=null}
   if(e.pointerType==='touch')return;
   if(e.button===0||e.type==='pointercancel')mouse.down=false;
 }
 window.addEventListener('pointerup',endPointer); window.addEventListener('pointercancel',endPointer);
-$('bombBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(inGame()&&!paused)bombReq=true});
-$('dashBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(inGame()&&!paused)dashReq=true});
-$('holeBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(inGame()&&!paused)holeReq=true});
+// ---- touch sticks, tracked by finger. Every touch event carries the full list of fingers
+// still on the glass, so any stick whose finger isn't in it is released, even if the
+// browser dropped that finger's own "lifted" event (which used to leave the fire stuck).
+const HAS_TOUCH='ontouchstart' in window;
+function syncTouches(e){
+  const live=new Set();for(const t of e.touches)live.add(t.identifier);
+  for(const k of ['move','aim']){const s=sticks[k];if(s&&s.touch&&!live.has(s.id))sticks[k]=null}
+}
+if(HAS_TOUCH){
+  cv.addEventListener('touchstart',e=>{
+    e.preventDefault(); setTouchMode(); syncTouches(e);
+    if(!inGame()||paused)return;
+    for(const t of e.changedTouches){
+      const s={id:t.identifier,touch:true,ox:t.clientX,oy:t.clientY,x:t.clientX,y:t.clientY};
+      if(t.clientX<SW/2){if(!sticks.move)sticks.move=s}else if(!sticks.aim)sticks.aim=s;
+    }
+  },{passive:false});
+  window.addEventListener('touchmove',e=>{
+    for(const t of e.changedTouches)for(const k of ['move','aim']){const s=sticks[k];if(s&&s.touch&&s.id===t.identifier){s.x=t.clientX;s.y=t.clientY}}
+    syncTouches(e);
+    if(e.target===cv)e.preventDefault();
+  },{passive:false});
+  const lift=e=>{for(const t of e.changedTouches)for(const k of ['move','aim']){const s=sticks[k];if(s&&s.touch&&s.id===t.identifier)sticks[k]=null}syncTouches(e)};
+  window.addEventListener('touchend',lift,{passive:true}); window.addEventListener('touchcancel',lift,{passive:true});
+}
+function gameButton(id,act){
+  const el=$(id),go=e=>{e.preventDefault();e.stopPropagation();if(inGame()&&!paused)act()};
+  if(HAS_TOUCH){el.addEventListener('touchstart',go,{passive:false});el.addEventListener('touchend',e=>e.preventDefault(),{passive:false})}
+  el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&HAS_TOUCH)return;go(e)});
+}
+gameButton('bombBtn',()=>{bombReq=true}); gameButton('dashBtn',()=>{dashReq=true}); gameButton('holeBtn',()=>{holeReq=true});
 
 function readPad(){try{const ps=navigator.getGamepads?navigator.getGamepads():[];for(const p of ps)if(p&&p.connected)return p}catch(e){}return null}
 function gatherInput(){
@@ -119,18 +140,3 @@ function gatherInput(){
   return {mx,my,fire};
 }
 function screenToWorld(sx,sy){return{x:(sx-SW/2)/SCALE+camX,y:(sy-SH/2)/SCALE+camY}}
-
-// gamepad in menus: A or Start confirms, left/right moves the selection
-let menuPrev={};
-function menuPad(){
-  const pad=readPad(); if(!pad)return;
-  const b=i=>pad.buttons[i]&&pad.buttons[i].pressed, x=pad.axes[0]||0;
-  const now={ok:b(0)||b(9),l:b(14)||x<-0.6,r:b(15)||x>0.6,back:b(1)};
-  const hit=k=>now[k]&&!menuPrev[k];
-  if(drafting){if(hit('l'))draftFocus(draftSel-1);if(hit('r'))draftFocus(draftSel+1);if(hit('ok'))pickCard(draftSel)}
-  else if(subOpen()){if(hit('back'))subBack()}
-  else if(mode==='title'){if(hit('l'))cycleShip(-1);if(hit('r'))cycleShip(1);if(hit('ok'))startGame()}
-  else if(mode==='over'){if(hit('ok'))$($('btnContinue').hidden?'btnRetry':'btnContinue').click();if(hit('back'))toTitle()}
-  else if(paused){if(hit('ok'))togglePause()}
-  menuPrev=now;
-}

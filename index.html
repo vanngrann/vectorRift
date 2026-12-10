@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vector Rift">
+<meta name="theme-color" content="#02030a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <title>Vector Rift</title>
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,90 +22,158 @@
 <canvas id="game" aria-label="Vector Rift playfield"></canvas>
 <div id="safe"></div>
 
-<section class="screen bare" id="title">
-  <h1 class="logo">VECTOR<span>RIFT</span></h1>
-  <div id="ships" role="group" aria-label="Ship"></div>
-  <button class="prompt" id="btnStart"><span class="desk-note">Space</span><span class="touch-note">Tap</span></button>
-  <p class="best" id="bestRow" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 11 6 6 11 1 6Z"/></svg><b id="bestTitle">0</b></p>
-  <div class="title-extras">
-    <button class="chip-btn" id="btnAch" aria-label="Achievements"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/></svg><span id="achMini">0/0</span></button>
-    <button class="chip-btn daily" id="btnDaily" aria-label="Daily run"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5M9 15l2 2 4-4"/></svg><span id="dailyMini">Daily</span></button>
-    <button class="chip-btn rush" id="btnRush" hidden aria-label="Arena"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 10M4 4v4M4 4h4M20 4 10 14M20 4v4M20 4h-4M7 17l-3 3M17 17l3 3M9 15l-2 2M15 15l2 2"/></svg><span>Arena</span></button>
-    <button class="chip-btn plain" id="btnOpts" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M5 19l2-2"/></svg></button>
+<section class="screen gate" id="gate">
+  <button class="gate-hit" id="gateBtn" aria-label="Start: press any key or click">
+    <span class="logo gate-logo">VECTOR<span>RIFT</span></span>
+    <span class="gate-prompt"><span class="desk-note">Press any key</span><span class="touch-note">Tap to start</span></span>
+  </button>
+</section>
+
+<section class="screen" id="title" hidden>
+  <div class="panel">
+    <h1 class="logo">VECTOR<span>RIFT</span></h1>
+    <p class="tag">Five sectors · five guardians · one ship</p>
+    <div class="row">
+      <button class="btn" id="btnStart">Launch</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <p class="label">Sector select</p>
+      <div id="sectors"></div>
+    </div>
+    <div class="threats">
+      <p class="label">Threat classes</p>
+      <ul>
+        <li><i style="--c:#3ff3ff"></i><span><b>Drones</b> fold in one hit.</span></li>
+        <li><i style="--c:#4a8bff"></i><span><b>Shielded</b> units wear a segmented ring that regrows if you let up.</span></li>
+        <li><i style="--c:#7dffd8"></i><span><b>Phalanx</b> deflects shots from the front. Circle round and hit the red core.</span></li>
+        <li><i style="--c:#ff6a3d"></i><span><b>Juggernaut</b> sheds armor plates one by one and barely flinches.</span></li>
+      </ul>
+    </div>
+    <dl class="controls desk-note">
+      <dt>Move</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or left stick</dd>
+      <dt>Fire</dt><dd>Hold mouse to aim and fire, drag the stick that appears at bottom right, or <kbd>↑</kbd> <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd></dd>
+      <dt>Bomb</dt><dd><kbd>Space</kbd>, right-click, or a shoulder button</dd>
+      <dt>Black hole</dt><dd><kbd>Q</kbd>, middle-click, or <kbd>X</kbd>/<kbd>Y</kbd> on a gamepad</dd>
+      <dt>Dash</dt><dd><kbd>Shift</kbd> or <kbd>B</kbd> on a gamepad, once Coil is defeated</dd>
+      <dt>Pause</dt><dd><kbd>Esc</kbd> or <kbd>P</kbd> · mute with <kbd>M</kbd></dd>
+    </dl>
+    <dl class="controls touch-note">
+      <dt>Move</dt><dd>Left stick</dd>
+      <dt>Fire</dt><dd>Push the right stick to aim and fire</dd>
+      <dt>Bomb</dt><dd>Tap the amber button. Landscape plays best.</dd>
+      <dt>Black hole</dt><dd>Tap the violet button</dd>
+      <dt>Dash</dt><dd>Tap DASH, once Coil is defeated</dd>
+    </dl>
+    <p class="best">Best score <b id="bestTitle">0</b></p>
   </div>
-  <p class="hint desk-note" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move<i></i><kbd>Mouse</kbd> fire<i></i><kbd>Space</kbd> bomb<i></i><kbd>Q</kbd> singularity</p>
 </section>
 
 <section class="screen" id="pause" hidden>
-  <div class="panel slim">
-    <div class="build" id="pauseBuild"></div>
+  <div class="panel">
+    <p class="eyebrow">Paused</p>
+    <h2 id="pauseName">Sector 01</h2>
     <div class="row">
       <button class="btn" id="btnResume">Resume</button>
-      <button class="btn ghost" id="btnRestart">Restart</button>
-      <button class="btn ghost" id="btnQuit">Quit</button>
-      <button class="btn ghost icon-only" id="btnPauseAch" aria-label="Achievements"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/></svg></button>
-      <button class="btn ghost icon-only" id="btnPauseOpts" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M5 19l2-2"/></svg></button>
+      <button class="btn ghost" id="btnRestart">Restart sector</button>
+      <button class="btn ghost" id="btnQuit">Quit to title</button>
     </div>
   </div>
 </section>
 
-<section class="screen bare" id="over" hidden>
-  <p class="over-depth"><span id="overDepth">01</span></p>
-  <p class="over-score" id="overScore">0</p>
-  <p class="over-sub"><span id="overMult">×1</span><i></i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 11 6 6 11 1 6Z"/></svg><span id="overBest">0</span></p>
-  <div class="over-by" id="overBy"></div>
-  <div class="build" id="overBuild"></div>
-  <div class="row">
-    <button class="btn" id="btnContinue" hidden>Continue<b id="contCost"></b><span class="cont-pips" id="contPips" aria-hidden="true"></span></button>
-    <button class="btn" id="btnRetry">Again</button>
-    <button class="btn ghost" id="btnOverTitle">Ships</button>
-  </div>
-</section>
-
-<section class="screen" id="achs" hidden>
-  <div class="panel ach-panel">
-    <div class="ach-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/></svg><span class="ach-count" id="achCount">0 / 0</span><span class="ach-bar"><i id="achBar"></i></span></div>
-    <div class="ach-grid" id="achGrid" role="list"></div>
-    <div class="row"><button class="btn ghost" id="btnAchBack">Back</button></div>
-  </div>
-</section>
-
-<section class="screen" id="rush" hidden>
-  <div class="rush-wrap">
-    <h2 class="rush-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 10M4 4v4M4 4h4M20 4 10 14M20 4v4M20 4h-4M7 17l-3 3M17 17l3 3M9 15l-2 2M15 15l2 2"/></svg>ARENA</h2>
-    <div class="rush-modes">
-      <button class="rmode" data-m="custom"><span class="rglyphs"><svg viewBox="0 0 24 24" aria-hidden="true" style="--g:#3ff3ff"><path d="M4 6h10M18 6h2M4 12h3M11 12h9M4 18h8M16 18h4M16 4v4M9 10v4M14 16v4"/></svg></span><span class="rname">Custom</span><span class="rbest"></span></button>
-      <button class="rmode" data-m="survival"><span class="rglyphs"><svg viewBox="0 0 24 24" aria-hidden="true" style="--g:#6dff6a"><path d="M2 12h3l2-6 3 12 3-9 2 5 2-2h5"/></svg></span><span class="rname">Survival</span><span class="rbest"></span></button>
-      <button class="rmode" data-m="gauntlet"><span class="rglyphs"><svg viewBox="0 0 24 24" aria-hidden="true" style="--g:#3ff3ff"><path d="M12 2l8.7 5v10L12 22l-8.7-5V7zM7 12q5-5 10 0q-5 5-10 0zM12 10.5v3"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" style="--g:#6dff6a"><path d="M12 3l3.5 2v4L12 11 8.5 9V5zM8.5 12l3.5 2v4l-3.5 2L5 18v-4zM15.5 12l3.5 2v4l-3.5 2-3.5-2v-4z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" style="--g:#ff3fd2"><path d="M3 19c4 0 4-7 8-7s4-7 8-7M19 5l2-2M19 5l3 1M3 19l-1 2"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" style="--g:#ff9a2e"><path d="M12 3l9 16H3zM12 10l3.5 6h-7zM12 3V0M21 19l2 2M3 19l-2 2"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" style="--g:#c49bff"><path d="M12 12m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0M8.5 12q3.5-3 7 0q-3.5 3-7 0zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M5 19l2-2"/></svg></span><span class="rname">Gauntlet</span><span class="rbest" id="rb-gauntlet"></span></button>
-      <button class="rmode" data-m="duo"><span class="rglyphs duo"><svg viewBox="0 0 24 24" aria-hidden="true" style="--g:#ff3fd2"><path d="M3 19c4 0 4-7 8-7s4-7 8-7M19 5l2-2M19 5l3 1M3 19l-1 2"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" style="--g:#ff9a2e"><path d="M12 3l9 16H3zM12 10l3.5 6h-7zM12 3V0M21 19l2 2M3 19l-2 2"/></svg></span><span class="rname">Duo</span><span class="rbest" id="rb-duo"></span></button>
-      <button class="rmode" data-m="endless"><span class="rglyphs"><svg viewBox="0 0 24 24" aria-hidden="true" style="--g:#ff4057"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></svg></span><span class="rname">Onslaught</span><span class="rbest" id="rb-endless"></span></button>
+<section class="screen" id="over" hidden>
+  <div class="panel" style="--glow:#ff4057">
+    <p class="eyebrow" style="color:#ff4057">Signal lost</p>
+    <h2>Game over</h2>
+    <dl class="stats">
+      <dt>Final score</dt><dd class="big" id="overScore">0</dd>
+      <dt>Reached</dt><dd id="overSector">Sector 01</dd>
+      <dt>Peak multiplier</dt><dd id="overMult">×1</dd>
+      <dt>Best</dt><dd id="overBest">0</dd>
+    </dl>
+    <div class="row">
+      <button class="btn" id="btnRetry">Retry sector</button>
+      <button class="btn ghost" id="btnOverTitle">Title</button>
     </div>
-    <div class="arena-custom" id="arenaCustom" hidden>
-      <div class="rush-picks" id="arenaPicks" role="group" aria-label="Guardians, choose one or two"></div>
-      <div class="arena-opts" id="arenaOpts"></div>
-      <button class="btn" id="btnArenaGo">Fight</button>
+  </div>
+</section>
+
+<section class="screen" id="clear" hidden>
+  <div class="panel shop" id="clearPanel">
+    <header class="shop-head">
+      <div class="shop-title" id="shopFocus" tabindex="-1">
+        <p class="eyebrow" id="clearEyebrow">Sector 01 cleared</p>
+        <h2 id="clearName">Warden destroyed</h2>
+      </div>
+      <div class="purse" aria-live="polite">
+        <span class="purse-label">Shards</span>
+        <span class="purse-val"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 11 6 6 11 1 6Z"/></svg><span id="shopBank">0</span></span>
+      </div>
+    </header>
+    <dl class="stats shop-stats" id="clearStats">
+      <div><dt>Score</dt><dd id="clearScore">0</dd></div>
+      <div><dt>Guardian bonus</dt><dd id="clearBonus">0</dd></div>
+      <div><dt>Kills</dt><dd id="clearKills">0</dd></div>
+      <div><dt>Peak multiplier</dt><dd id="clearMult">×1</dd></div>
+    </dl>
+    <div class="merchant">
+      <span class="merchant-sigil" aria-hidden="true"></span>
+      <p><b>Kervan</b> <span class="merchant-role">· rift trader</span><br><span id="shopLine">Fresh stock from the edge of the grid.</span></p>
     </div>
-    <button class="btn ghost" id="btnRushBack">Back</button>
+    <div class="shop-grid" id="shopGrid"></div>
+    <div class="row shop-actions">
+      <button class="btn" id="btnNext">Next sector</button>
+      <button class="btn ghost" id="btnClearTitle">Title</button>
+    </div>
   </div>
 </section>
 
-<section class="screen" id="opts" hidden>
-  <div class="panel slim opt-panel">
-    <div class="opt-rows" id="optRows"></div>
-    <div class="row"><button class="btn ghost" id="btnOptBack">Back</button></div>
+<section class="screen" id="win" hidden>
+  <div class="panel" style="--glow:#c49bff">
+    <p class="eyebrow" style="color:#c49bff">All five guardians destroyed</p>
+    <h2>The rift is sealed</h2>
+    <dl class="stats">
+      <dt>Final score</dt><dd class="big" id="winScore">0</dd>
+      <dt>Peak multiplier</dt><dd id="winMult">×1</dd>
+      <dt>Best</dt><dd id="winBest">0</dd>
+    </dl>
+    <div class="row">
+      <button class="btn" id="btnAgain">Play again</button>
+    </div>
   </div>
 </section>
 
-<div id="toasts" aria-live="polite"></div>
-
-<div class="draft" id="draft" hidden role="dialog" aria-modal="true" aria-label="Choose an upgrade">
-  <div class="draft-row" id="draftRow"></div>
+<div class="power-modal" id="powerModal" hidden role="dialog" aria-modal="true" aria-labelledby="pmTitle" aria-describedby="pmDesc">
+  <div class="pm-card">
+    <button class="pm-x" id="pmClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <p class="eyebrow pm-from" id="pmFrom">Guardian core recovered</p>
+    <div class="pm-icon" id="pmIcon"></div>
+    <p class="pm-new">New power</p>
+    <h2 id="pmTitle">Aegis Shield</h2>
+    <p class="pm-desc" id="pmDesc"></p>
+    <p class="pm-hint" id="pmHint"></p>
+    <p class="pm-note">Kervan now stocks upgrades for it.</p>
+    <button class="btn" id="pmOk">Continue to the shop</button>
+  </div>
 </div>
-
 <button id="dashBtn" hidden aria-label="Dash">DASH</button>
 <button id="bombBtn" hidden aria-label="Bomb">BOMB</button>
 <button id="holeBtn" hidden aria-label="Drop black hole">HOLE</button>
+<div class="power-modal install-hint" id="installHint" hidden role="dialog" aria-modal="true" aria-labelledby="ihTitle">
+  <div class="pm-card ih-card">
+    <button class="pm-x" id="ihClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <p class="eyebrow pm-from">Full screen on iPhone</p>
+    <h2 id="ihTitle">Add it to your Home Screen</h2>
+    <p class="pm-desc">Safari on iPhone can’t run a web page full screen. Opened from your Home Screen, Vector Rift fills the whole screen with no browser bars.</p>
+    <ol class="ih-steps">
+      <li>Tap <b>Share</b> <svg class="ih-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg> (inside the <b>···</b> menu if you don’t see it)</li>
+      <li>Choose <b>Add to Home Screen</b></li>
+      <li>Open <b>Vector Rift</b> from your Home Screen</li>
+    </ol>
+    <button class="btn" id="ihOk">Got it</button>
+  </div>
+</div>
 <div class="hud-btns">
+  <button class="icon-btn fs-btn" id="btnFull" hidden aria-label="Full screen"></button>
   <button class="icon-btn" id="btnPause" hidden aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   <button class="icon-btn" id="btnMute" aria-label="Mute sound"><svg viewBox="0 0 24 24" id="muteIcon"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9c1.5 1.5 1.5 4.5 0 6M19 6c3 3 3 9 0 12"/></svg></button>
 </div>
@@ -118,11 +193,9 @@
 <script src="js/player.js"></script>
 <script src="js/allies.js"></script>
 <script src="js/abilities.js"></script>
-<script src="js/draft.js"></script>
-<script src="js/rush.js"></script>
-<script src="js/achievements.js"></script>
-<script src="js/extras.js"></script>
 <script src="js/game.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/mobile.js"></script>
 <script src="js/render.js"></script>
 <script src="js/main.js"></script>
 </body>
